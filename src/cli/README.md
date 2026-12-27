@@ -34,6 +34,7 @@ report. Exits non-zero if any test failed.
 | `--allowed-target CIDR` (repeatable) | — | authorizes `vuln` tests |
 | `--confirm-vuln-tests` | off | required (with allow-list) for `vuln` tests |
 | `--debug` | off | write [`debug.log`](../utils/README.md#debug_logpy) |
+| `--packet-comments` / `--no-packet-comments` | on | tag each packet in `capture.pcap` with the test that sent/received it (a pcapng packet comment) |
 | `--skip-preflight` | off | skip the pre-run connectivity check (config, privileges, ARP probe) |
 | `--report {pdf,html,none}` | `pdf` | |
 

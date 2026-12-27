@@ -120,7 +120,8 @@ once in the session-scoped `dut_config` fixture),
 `--allowed-targets` (repeatable), `--confirm-vuln-tests`,
 `--proxy-mode`, `--proxy-leg`, `--proxy-host`, `--proxy-port`,
 `--backend-host`, `--backend-port`,
-`--live-events-log`, `--capture-pcap`, `--debug-log`. All are optional so
+`--live-events-log`, `--capture-pcap`, `--no-packet-comments`,
+`--debug-log`. All are optional so
 `tests_internal/` runs standalone; DUT-facing tests fail fast via
 `dut_config` when the required ones are absent.
 

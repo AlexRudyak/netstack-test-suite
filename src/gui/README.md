@@ -17,7 +17,7 @@ Installed as `netstack-gui`.
 | `theme.py` | `apply_theme()` — the one stylesheet, palette and layout helpers |
 | `main_window.py` | `MainWindow` — top-level layout, config, wiring |
 | `run_controller.py` | `RunController` — `QProcess` run driver, emits Qt signals |
-| `test_tree_widget.py` | `TestTreeWidget` — checkbox picker, drills down to test functions |
+| `test_tree_widget.py` | `TestSuiteTabs` — tabbed test picker (a tab per module); `TestTreeWidget` — the checkbox tree inside each tab |
 | `test_details_panel.py` | `TestDetailsPanel` — description + RFC + roles of the selected test |
 | `log_panel.py` | `LogPanel` — streaming output/results |
 | `report_panel.py` | `ReportPanel` — PDF/HTML export |
@@ -39,12 +39,13 @@ MainWindow
 │   ├── DUT configuration   (interface, target IP/MAC, allowed CIDRs |
 │   │                        target stack, role, destination port
 │   │                        [random = session-stable ephemeral], optional
-│   │                        source port; debug + vuln-confirm switches)
-│   └── Proxy topology      (proxy mode/front/backend/leg — inert unless
-│                            the DUT is a relay)
+│   │                        source port; debug, packet-comment, vuln-confirm
+│   │                        and "DUT acts as a proxy" switches)
+│   └── Proxy topology      (proxy mode/front/backend/leg — hidden until
+│                            "DUT acts as a proxy" is ticked)
 ├── Tabs
 │   ├── Automated Suite
-│   │   ├── TestTreeWidget  +  Run / Stop
+│   │   ├── TestSuiteTabs (one TestTreeWidget per tab)  +  Run / Stop
 │   │   └── Tabs: RealtimePlotWidget (live plot) | LogPanel
 │   ├── Custom Packet   →  CustomPacketPanel
 │   └── Proxy Backend   →  ProxyBackendPanel
@@ -108,7 +109,7 @@ the exported document cannot drift apart.
 signals to the plot/log/report widgets.
 
 The configuration bar built by `_build_config_bar()` — endpoint settings
-and proxy topology as two cards:
+and proxy topology as two cards (the second shown only for a proxy DUT):
 
 ![The configuration bar](../../docs/images/gui-dut-configuration.png)
 
@@ -116,19 +117,18 @@ and proxy topology as two cards:
 |---|---|
 | `_build_header()` | Title block and the run-state pill (`_set_status`), the one glanceable statement of what the window is doing; `_verdict()` derives its wording from the finished `TestRunResult`. |
 | `_build_config_bar()` | The two configuration cards side by side — `_build_config_group()` and `_build_proxy_group()`. |
-| `_build_config_group()` | DUT config form: interface, target IP/MAC, optional **Source port** (spinbox showing `auto` at 0 → `None`), **Destination port** (spinbox showing `random` at 0), target stack, role, allowed CIDRs, plus the **Debug mode** and vuln-authorization checkboxes. |
+| `_build_config_group()` | DUT config form: interface, target IP/MAC, optional **Source port** (spinbox showing `auto` at 0 → `None`), **Destination port** (spinbox showing `random` at 0), target stack, role, allowed CIDRs, plus the **Debug mode**, **Tag pcap packets with their test** (on by default), vuln-authorization and **DUT acts as a proxy** checkboxes. |
 | `_resolved_dst_port()` | The Destination port field, or a session-stable random ephemeral port (`src.config.random_ephemeral_port`) when it's left on `random`. Chosen once, then reused for every run in the session; logged on the run that first picks it. |
-| `_build_proxy_group()` | Proxy-DUT topology: mode, front, backend, leg. |
-| `_build_suite_tab()` | Test tree + Run/Stop + live-plot/log tabs. `_set_running()` keeps Stop enabled only while a run is in flight. |
+| `_build_proxy_group()` | Proxy-DUT topology: mode, front, backend, leg. Hidden by default. |
+| `_on_dut_is_proxy_toggled(checked)` | Shows or hides the proxy card. Hiding it resets mode and leg, so a setting the operator can no longer see cannot steer the run. |
+| `_build_suite_tab()` | Test picker tabs + Run/Stop + live-plot/log tabs. `_set_running()` keeps Stop enabled only while a run is in flight. |
 | `_current_dut_config() -> DUTConfig` | Reads the form into a `DUTConfig`, applying the **Proxy leg**: `front` retargets to the Proxy front address/port and forces the client role, `back` forces the server role (the leg implies the role, so it overrides the Role selector). |
 | `_selected_proxy_leg() -> ProxyLeg \| None` | The Proxy leg combo, or `None` for ordinary endpoint testing. |
-| `_on_run_clicked()` | Switches to the Log tab, runs the **preflight** check (aborting with a logged reason on a hard blocker), derives scope from the tree, builds a `RunRequest` (with `debug`/`confirm_vuln_tests`/proxy topology), starts the controller. A `back` leg with no proxy mode or backend address is refused here with an explanation — otherwise every server-role test would silently time out. |
+| `_on_run_clicked()` | Switches to the Log tab, runs the **preflight** check (aborting with a logged reason on a hard blocker), collects the checked targets from every picker tab, builds a `RunRequest` (with `debug`/`packet_comments`/`confirm_vuln_tests`/proxy topology), starts the controller. A `back` leg with no proxy mode or backend address is refused here with an explanation — otherwise every server-role test would silently time out. |
 | `_on_finished(result)` | Updates the report panel and logs the final `passed/failed/errored/total` (or the error/no-tests reason). |
 | `_on_test_event` / `_on_packet_event` / `_on_output_line` / `_on_finished` | Signal handlers → log panel, metrics buffer, report panel. |
 
-Module helpers: `_selection_to_scope(paths)` maps a checked tree item to
-`(module, submodule, test_name)`; `_list_interface_names()` enumerates
-interfaces via Scapy's `get_working_ifaces()`.
+Module helper: `_list_interface_names()` enumerates interfaces via Scapy's `get_working_ifaces()`.
 
 ## run_controller.py
 
@@ -153,8 +153,23 @@ signals.
 
 ## test_tree_widget.py
 
-`TestTreeWidget(QTreeWidget)` — module → submodule → file → **test
-function** hierarchy. Structure from a **filesystem walk** of `tests/`
+`TestSuiteTabs(QTabWidget)` — the picker the window uses. Each module under
+`tests/` is a tab; a module with sub-category folders (`tcp`: `congestion`,
+`state_machine`, `syn`) holds a nested row of tabs, with any loose test
+files under `general`. New folders get their tab automatically.
+
+| Member | Description |
+|---|---|
+| `checked_targets()` / `checked_specs()` | The selection aggregated across **every** tab, not just the visible one. |
+| `set_all_checked(checked, module=None)` | Behind **Select all** / **Clear**: the outer row's buttons cover every module, a nested row's only that module. |
+| `tree_for(module, sub=None)` | The tree for a folder under `tests/`, whatever its tab label. |
+| `current_tree()` | The tree currently on screen. |
+| `currentItemChanged` | Re-emitted from every tree, and on tab switches, so the details panel follows what is visible. |
+
+`TestTreeWidget(QTreeWidget)` — the tree inside each tab: file → **test
+function**, shown without the redundant `test_` prefix. Built without a
+`module` it shows the full module → submodule → file → test hierarchy.
+Structure from a **filesystem walk** of `tests/`
 (not `pytest --collect-only`, which would import every module and drag in
 DUT concerns just to draw a picker); the per-file test functions and their
 descriptions come from [`src/catalog.py`](../catalog.py).
@@ -169,10 +184,10 @@ run passes those as explicit positional pytest targets — so checking a
 module runs the whole module, and several independent selections run in one
 invocation. `spec_of(item)` returns a test node's `TestSpec`.
 
-![Test selection tree with cascading checkboxes](../../docs/images/gui-test-tree.png)
+![Tabbed test picker with cascading checkboxes](../../docs/images/gui-test-tree.png)
 
-`icmp` is checked in full; `tcp` shows the partial (tri-state) box because
-only one test function beneath it is selected.
+`tcp_options` on the TCP → `syn` tab shows the partial (tri-state) box
+because only one test function beneath it is selected.
 
 ## test_details_panel.py
 

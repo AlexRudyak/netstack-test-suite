@@ -30,10 +30,12 @@ run summary with report export along the bottom.*
 - **Runs against a Linux- or Windows-based DUT**, selected explicitly (`--target-stack`), independent of whichever OS the suite itself runs on. See [`docs/architecture.md`](docs/architecture.md).
 - **Client or server role** (`--role`) — the suite can initiate (validating the DUT's responder) or respond while the DUT initiates (validating the DUT's client path).
 - **Proxy-DUT testing** — run two instances (client + backend) to validate a relaying DUT's *server* and *client* legs end-to-end: transparent, HTTP CONNECT (RFC 9110/9112) or SOCKS5 (RFC 1928). `--proxy-leg {front,back}` additionally aims the **whole existing IP/ICMP/UDP/TCP suite** at either of the proxy's own stacks, inducing traffic through the front so the back leg has something to observe.
+- **Tabbed test picker** (GUI) — one tab per protocol module, nested tabs for TCP's sub-categories, and **Select all** / **Clear** on each row of tabs; selections from every tab feed a single run.
 - **Per-test catalog** — every test carries a description, RFC clause, and roles, surfaced in the GUI and the report appendix.
 - **Addressable DUT target** — interface, target IP/MAC, target stack, and optional ports (`--dut-port` / `--dut-source-port`, or the GUI's DUT configuration form): leave the destination port unset and one random ephemeral port is chosen for the whole session; set it and every port-specific test uses exactly that.
 - **Custom/raw L7 payloads** — zeros, ones, random, or user-supplied text/hex/file — usable by the automated suite and via an ad-hoc Custom Packet sender.
 - **Passive pcap recorder** (`netstack-cli record`) and an **opt-in tshark-style debug log** (`run --debug`) for wire-level forensics.
+- **Captures tagged per test** — every packet in a run's `capture.pcap` (pcapng) carries the test that owns it as a packet comment; turn it off with `run --no-packet-comments` or the GUI checkbox.
 - **Real-time plotting** of traffic during a run (GUI), plus a **developer-oriented PDF/HTML report** with a findings section, artifacts/repro, and appendices (full test catalog + RFC index).
 - **Self-validated**: [`tests_internal/`](tests_internal/README.md) proves the framework's own packet crafting, interface, plotting, reporting, CLI, and GUI work — before any of it touches a DUT.
 
@@ -126,7 +128,7 @@ Start at [`src/README.md`](src/README.md) — the module map. Per-package docs:
 | Pick your tests | Watch it run | Craft a raw packet |
 |---|---|---|
 | ![Test selection tree](docs/images/gui-test-tree.png) | ![Live tx/rx plot](docs/images/gui-live-plot.png) | ![Custom Packet sender](docs/images/gui-custom-packet.png) |
-| Module → file → test, with RFC clause and description per test | Cumulative sent/received while the run is in flight | Zeros/ones/random/custom L7 payload, sent ad-hoc outside the suite |
+| A tab per module, then file → test, with RFC clause and description per test | Cumulative sent/received while the run is in flight | Zeros/ones/random/custom L7 payload, sent ad-hoc outside the suite |
 
 ## What the output looks like
 

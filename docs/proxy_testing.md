@@ -68,8 +68,10 @@ netstack-cli run --module proxy ... --proxy-mode transparent \
   --backend-host 10.0.0.9 --backend-port 9099
 ```
 
-In the GUI, set **Proxy mode**, **Proxy front** and **Proxy backend** in the
-DUT configuration group, then run the `proxy` module from the test tree.
+In the GUI, tick **DUT acts as a proxy** in the DUT configuration group to
+reveal the **Proxy topology** card, set **Proxy mode**, **Proxy front** and
+**Proxy backend** there, then run the tests on the picker's `proxy` tab.
+Unticking it hides the card and resets the proxy mode and leg.
 
 Without `--proxy-mode` the proxy tests **skip** with a message pointing
 here, so they never fail a normal endpoint run.
@@ -148,8 +150,8 @@ explanation. At the end of the run the inducer reports what it managed:
 If that says `0/…`, nothing reached the origin and every server-role
 failure in the run has the same root cause.
 
-In the GUI, set **Proxy leg** in the DUT configuration group (with **Proxy
-front**/**Proxy backend** filled in) and run any part of the test tree.
+In the GUI, set **Proxy leg** in the **Proxy topology** card (with **Proxy
+front**/**Proxy backend** filled in) and run any selection of tests.
 
 ### Which suites are meaningful on which leg
 

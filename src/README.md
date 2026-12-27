@@ -126,7 +126,7 @@ streams progress by tailing two JSON-lines files the subprocess writes.
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `RunRequest` | dataclass | Everything selecting a run: `config`, `module`, `submodule`, `test_name`, `markers`, `payload_mode`, `payload_size`, `confirm_vuln_tests`, `debug`. |
+| `RunRequest` | dataclass | Everything selecting a run: `config`, `module`, `submodule`, `test_name`, `markers`, `payload_mode`, `payload_size`, `confirm_vuln_tests`, `debug`, `packet_comments`, plus the proxy topology. |
 | `build_pytest_args` | `(request, run_dir) -> list[str]` | The canonical subprocess argv. **Reused verbatim by the GUI** (`gui/run_controller.py`) so CLI and GUI runs are byte-identical. |
 | `new_run_dir` | `() -> tuple[str, Path]` | Allocates `reports/<run_id>/`. |
 | `run_tests` | `(request, on_test_event=None, on_packet_event=None) -> TestRunResult` | Blocking convenience wrapper (used by the CLI). |

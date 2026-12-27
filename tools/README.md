@@ -31,8 +31,8 @@ the images show the app as it ships rather than an unstyled build.
 |---|---|
 | `gui-main-window.png` | `MainWindow`, Live plot tab |
 | `gui-main-window-log.png` | `MainWindow`, Log tab |
-| `gui-dut-configuration.png` | `MainWindow._build_config_bar()` — both configuration cards |
-| `gui-test-tree.png` | `TestTreeWidget` |
+| `gui-dut-configuration.png` | `MainWindow._build_config_bar()` — both configuration cards (proxy card revealed) |
+| `gui-test-tree.png` | `TestSuiteTabs`, on the TCP → syn tab |
 | `gui-test-details.png` | `TestDetailsPanel` |
 | `gui-log-panel.png` | `LogPanel` |
 | `gui-live-plot.png` | `RealtimePlotWidget` |

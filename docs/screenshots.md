@@ -24,16 +24,18 @@ Module: [`src/gui/main_window.py`](../src/gui/README.md#main_windowpy)
 
 Endpoint settings on the left — interface, target IP/MAC, target stack
 profile, role, ports, the CIDR allow-list, and the two gates a run passes
-through (vuln authorization and debug mode) — with proxy topology kept in
-its own card on the right, where it is inert unless the DUT is a relay.
+through (vuln authorization and debug mode), plus per-test packet comments
+in the capture. Proxy topology is its own card on the right, hidden until
+**DUT acts as a proxy** is ticked, as it is here.
 
 ![DUT configuration](images/gui-dut-configuration.png)
 
 ### Test selection tree
 
-Module → submodule → file → test function, with cascading checkboxes.
-`icmp` is fully checked; `tcp` shows the tri-state box because only one
-descendant is selected.
+One tab per module, nested tabs for a module's sub-categories, then
+file → test function with cascading checkboxes. **Select all** / **Clear**
+act on the row of tabs they sit beside. `tcp_options` shows the tri-state
+box because only one of its tests is selected.
 
 ![Test tree](images/gui-test-tree.png)
 

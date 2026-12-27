@@ -103,6 +103,19 @@ running. The log is a human-readable trace to sit alongside the machine-
 readable `capture.pcap` — for full frame bytes, open the pcap in
 Wireshark/tshark.
 
+## Per-test packet comments
+
+Each packet in a run's `capture.pcap` is tagged with the test that sent or
+received it, as a pcapng packet comment — filter on `frame.comment` in
+Wireshark to isolate one test. For a smaller capture, or for a tool that
+does not accept pcapng comments, turn the tagging off:
+
+```bash
+netstack-cli run --iface eth0 --dut-ip 10.0.0.5 --target-stack linux --no-packet-comments
+```
+
+In the GUI, untick **Tag pcap packets with their test**.
+
 ## Recording traffic to a .pcap
 
 `netstack-cli record` is a passive on-wire recorder: it sniffs the

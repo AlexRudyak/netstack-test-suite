@@ -190,8 +190,9 @@ Every run (`reports/<run_id>/`) writes:
 
 - `results.json` — the serialized `TestRunResult`
 - `capture.pcap` — the full wire capture (everything `NetworkInterface`
-  sent/received), **streamed** frame-by-frame via `PcapWriter` (bounded
-  memory; valid even if the run is interrupted)
+  sent/received), **streamed** frame-by-frame via `PcapNgWriter` (bounded
+  memory; valid even if the run is interrupted). Each frame carries its
+  owning test as a packet comment unless `--no-packet-comments` is set
 - `pytest_output.log` — the subprocess's raw stdout/stderr
 - `report.pdf` / `report.html` — generated on demand from `results.json`,
   so a report can be regenerated without re-running the suite

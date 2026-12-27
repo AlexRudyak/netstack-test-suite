@@ -45,7 +45,7 @@ sockets are expensive to open, so construct once (the `network_interface`
 fixture) and reuse. OS-agnostic: `platform_backend` handles the
 Windows/Linux socket differences underneath.
 
-Constructor: `NetworkInterface(iface, capture_path=None, on_packet=None, backend=None, debug_logger=None)`
+Constructor: `NetworkInterface(iface, capture_path=None, on_packet=None, backend=None, debug_logger=None, packet_comments=True)`
 
 | Method | Signature | Description |
 |---|---|---|
@@ -59,7 +59,8 @@ Every send/receive runs through a private `_record`, which (1) **streams**
 the frame to a `PcapNgWriter` (opened lazily on the first packet when
 `capture_path` is set — bounded memory, valid file even if interrupted),
 tagging the frame's `.comments` with `test_nodeid` so the pcapng capture
-can be split back apart per test in Wireshark, (2) forwards to
+can be split back apart per test in Wireshark (skipped when
+`packet_comments=False`), (2) forwards to
 `debug_logger` if debug mode is on (raw packet → tshark line), and (3)
 emits a `PacketEvent` to `on_packet` (the live-plot/GUI feed).
 `_DEBUG_DIRECTION` maps `PacketDirection` → `TX`/`RX`.

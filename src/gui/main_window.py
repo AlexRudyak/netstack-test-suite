@@ -40,7 +40,7 @@ from src.gui.proxy_panel import ProxyBackendPanel
 from src.gui.report_panel import ReportPanel
 from src.gui.run_controller import RunController
 from src.gui.test_details_panel import TestDetailsPanel
-from src.gui.test_tree_widget import TestTreeWidget
+from src.gui.test_tree_widget import TestSuiteTabs
 from src.gui.theme import divider, form_layout, refresh_style
 from src.packet_engine.preflight import run_preflight
 from src.proxy.config import ProxyMode
@@ -299,7 +299,7 @@ class MainWindow(QMainWindow):
         left = QVBoxLayout(left_widget)
         left.setContentsMargins(0, 0, 0, 0)
         left.setSpacing(SPACE)
-        self._tree = TestTreeWidget()
+        self._tree = TestSuiteTabs()
         self._tree.currentItemChanged.connect(self._on_tree_selection)
         self._tree.setMinimumHeight(140)
         left.addWidget(self._tree, stretch=3)

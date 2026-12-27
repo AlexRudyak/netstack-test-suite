@@ -33,8 +33,12 @@ def test_main_window_launches_and_populates_tree(qtbot, tmp_path, monkeypatch) -
     window = MainWindow()
     qtbot.addWidget(window)
 
-    assert window._tree.topLevelItemCount() == 1
-    assert window._tree.topLevelItem(0).text(0) == "ip"
+    # One sub-tab per module, each holding that module's own tree.
+    assert window._tree.count() == 1
+    assert window._tree.tabText(0) == "IP"
+    ip_tree = window._tree.tree_for("ip")
+    assert ip_tree is not None
+    assert ip_tree.topLevelItem(0).text(0) == "example"
 
 
 def test_custom_packet_panel_mode_switch_shows_custom_fields(qtbot) -> None:
@@ -719,6 +723,28 @@ def test_controller_callbacks_are_safe_before_a_run_starts(qtbot) -> None:
     assert controller._report_offset == 0
 
 
+def test_suite_tabs_split_modules_and_aggregate_selection(qtbot) -> None:
+    """Each module is its own sub-tab; selection from every tab feeds one run."""
+    from PySide6.QtCore import Qt
+
+    from src.gui.test_tree_widget import TestSuiteTabs
+
+    tabs = TestSuiteTabs()
+    qtbot.addWidget(tabs)
+
+    names = [tabs.tabText(i) for i in range(tabs.count())]
+    assert {"ICMP", "IP", "TCP", "UDP", "proxy"} <= set(names)
+
+    icmp = tabs.tree_for("icmp")
+    ip = tabs.tree_for("ip")
+    icmp.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+    ip.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+
+    targets = tabs.checked_targets()
+    assert any(t.startswith("tests/icmp") for t in targets)
+    assert any(t.startswith("tests/ip") for t in targets)
+
+
 def test_proxy_topology_card_appears_only_for_a_proxy_dut(qtbot) -> None:
     from src.gui.main_window import MainWindow
 
@@ -738,6 +764,50 @@ def test_proxy_topology_card_appears_only_for_a_proxy_dut(qtbot) -> None:
     assert not window._proxy_group.isVisible()
     assert window._proxy_mode.currentData() is None
     assert window._proxy_leg.currentData() is None
+
+
+def test_sub_categories_get_their_own_nested_tabs(qtbot) -> None:
+    """tcp's congestion / state_machine / syn folders are tabs of their own,
+    and a sub-category's target is its folder path."""
+    from PySide6.QtCore import Qt
+
+    from src.gui.test_tree_widget import TestSuiteTabs
+
+    tabs = TestSuiteTabs()
+    qtbot.addWidget(tabs)
+
+    syn = tabs.tree_for("tcp", "syn")
+    assert syn is not None
+    assert tabs.tree_for("tcp", "state_machine") is not None
+    assert tabs.tree_for("tcp", "congestion") is not None
+
+    syn.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+    assert all(t.startswith("tests/tcp/syn/") for t in tabs.checked_targets())
+
+
+def test_select_all_acts_on_its_own_row_of_tabs(qtbot) -> None:
+    """The outer row's Select all covers every module; a module's nested row
+    covers only that module. Clear undoes either."""
+    from src.gui.test_tree_widget import TestSuiteTabs
+
+    tabs = TestSuiteTabs()
+    qtbot.addWidget(tabs)
+
+    tabs.set_all_checked(True, "tcp")
+    tcp_trees = [t for t in tabs.trees() if t is tabs.tree_for("tcp", "syn")
+                 or t is tabs.tree_for("tcp", "congestion") or t is tabs.tree_for("tcp", "state_machine")]
+    assert all(t.checked_targets() for t in tcp_trees)
+    assert not tabs.tree_for("ip").checked_targets()
+
+    tabs.set_all_checked(True)
+    assert all(t.checked_targets() for t in tabs.trees())
+
+    tabs.set_all_checked(False, "tcp")
+    assert not tabs.tree_for("tcp", "syn").checked_targets()
+    assert tabs.tree_for("ip").checked_targets()
+
+    tabs.set_all_checked(False)
+    assert not tabs.checked_targets()
 
 
 def test_packet_comments_are_optional_end_to_end(qtbot) -> None:

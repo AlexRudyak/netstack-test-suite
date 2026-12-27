@@ -13,6 +13,7 @@ ever lands in the docs.
 """
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -20,8 +21,13 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
+# Render at 1x / 96 DPI whatever this display's scaling is, so the images do
+# not change size from one machine to the next. Must precede the Qt import.
+os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "0")
+os.environ.setdefault("QT_FONT_DPI", "96")
+
 from PySide6.QtCore import Qt  # noqa: E402
-from PySide6.QtWidgets import QApplication, QTreeWidgetItem, QWidget  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMainWindow, QTreeWidgetItem, QWidget  # noqa: E402
 
 from src.gui.theme import apply_theme  # noqa: E402
 from src.plotting.metrics import MetricsBuffer  # noqa: E402
@@ -235,14 +241,16 @@ def shot_main_window() -> None:
     window.resize(1280, 860)
     fill_config(window)
 
-    icmp = find_item(window._tree, "icmp")
-    if icmp is not None:
-        icmp.setCheckState(0, Qt.CheckState.Checked)
-    ip_file = find_item(window._tree, "ip", "test_ip_header_validation")
+    icmp_tree = window._tree.tree_for("icmp")
+    if icmp_tree is not None and icmp_tree.topLevelItemCount():
+        icmp_tree.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+    ip_tree = window._tree.tree_for("ip")
+    ip_file = find_item(ip_tree, "ip_header_validation") if ip_tree else None
     if ip_file is not None and ip_file.childCount():
         target = ip_file.child(0)
         target.setCheckState(0, Qt.CheckState.Checked)
-        window._tree.setCurrentItem(target)
+        ip_tree.setCurrentItem(target)
+        window._tree.setCurrentWidget(ip_tree)
 
     result = sample_result()
     for event in result.packet_events:
@@ -271,6 +279,7 @@ def shot_config_group() -> None:
 
     window = MainWindow()
     fill_config(window)
+    window._dut_is_proxy.setChecked(True)
     window._proxy_front.setText("192.0.2.5:1080")
     window._proxy_backend.setText("192.0.2.9:9099")
     capture(window._config_bar, "gui-dut-configuration", (1180, 260))
@@ -278,20 +287,24 @@ def shot_config_group() -> None:
 
 
 def shot_test_tree() -> None:
-    from src.gui.test_tree_widget import TestTreeWidget
+    from src.gui.test_tree_widget import TestSuiteTabs
 
-    tree = TestTreeWidget()
-    icmp = find_item(tree, "icmp")
-    if icmp is not None:
-        icmp.setCheckState(0, Qt.CheckState.Checked)
-    # Check a single test function so its ancestors show the tri-state box.
-    tcp_syn = find_item(tree, "tcp", "syn")
-    if tcp_syn is not None and tcp_syn.childCount():
-        first_file = tcp_syn.child(0)
-        first_file.setExpanded(True)
-        if first_file.childCount():
-            first_file.child(0).setCheckState(0, Qt.CheckState.Checked)
-    capture(tree, "gui-test-tree", (540, 640))
+    tabs = TestSuiteTabs()
+    syn_tree = tabs.tree_for("tcp", "syn")
+    if syn_tree is not None:
+        # Check one of several tests so the file shows the tri-state box.
+        options_file = find_item(syn_tree, "tcp_options")
+        if options_file is not None and options_file.childCount():
+            options_file.child(0).setCheckState(0, Qt.CheckState.Checked)
+        # Front the tcp tab, then its nested syn tab.
+        for i in range(tabs.count()):
+            if tabs.widget(i).isAncestorOf(syn_tree):
+                tabs.setCurrentIndex(i)
+                tabs.widget(i).setCurrentWidget(syn_tree)
+    # The tab bar has no background of its own; a window supplies the app's.
+    window = QMainWindow()
+    window.setCentralWidget(tabs)
+    capture(window, "gui-test-tree", (640, 640))
 
 
 def shot_test_details() -> None:

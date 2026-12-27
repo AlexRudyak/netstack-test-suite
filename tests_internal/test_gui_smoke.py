@@ -719,6 +719,27 @@ def test_controller_callbacks_are_safe_before_a_run_starts(qtbot) -> None:
     assert controller._report_offset == 0
 
 
+def test_proxy_topology_card_appears_only_for_a_proxy_dut(qtbot) -> None:
+    from src.gui.main_window import MainWindow
+
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.show()
+
+    assert not window._proxy_group.isVisible()
+
+    window._dut_is_proxy.setChecked(True)
+    assert window._proxy_group.isVisible()
+    window._proxy_mode.setCurrentIndex(1)
+    window._proxy_leg.setCurrentIndex(1)
+
+    # Hiding it again clears what the operator can no longer see.
+    window._dut_is_proxy.setChecked(False)
+    assert not window._proxy_group.isVisible()
+    assert window._proxy_mode.currentData() is None
+    assert window._proxy_leg.currentData() is None
+
+
 def test_packet_comments_are_optional_end_to_end(qtbot) -> None:
     from src.gui.main_window import MainWindow
     from src.runner import RunRequest

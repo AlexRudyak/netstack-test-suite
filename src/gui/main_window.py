@@ -150,7 +150,9 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(SPACE + 4)
         layout.addWidget(self._build_config_group(), stretch=3)
-        layout.addWidget(self._build_proxy_group(), stretch=2)
+        self._proxy_group = self._build_proxy_group()
+        self._proxy_group.setVisible(False)
+        layout.addWidget(self._proxy_group, stretch=2)
         self._config_bar = bar
         return bar
 
@@ -219,7 +221,22 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._debug)
         layout.addWidget(self._packet_comments)
         layout.addWidget(self._confirm_vuln)
+        self._dut_is_proxy = QCheckBox("DUT acts as a proxy (show proxy topology)")
+        self._dut_is_proxy.setToolTip(
+            "Tick when the device under test is a relay. Reveals the Proxy topology card."
+        )
+        self._dut_is_proxy.toggled.connect(self._on_dut_is_proxy_toggled)
+        layout.addWidget(self._dut_is_proxy)
         return box
+
+    def _on_dut_is_proxy_toggled(self, checked: bool) -> None:
+        """Show the proxy card only for a proxy DUT. Hiding it also puts the
+        mode and leg back to their idle values, so a setting the operator can
+        no longer see cannot keep steering the run."""
+        self._proxy_group.setVisible(checked)
+        if not checked:
+            self._proxy_mode.setCurrentIndex(0)
+            self._proxy_leg.setCurrentIndex(0)
 
     def _build_proxy_group(self) -> QGroupBox:
         """Proxy-DUT topology — its own card because it is a different

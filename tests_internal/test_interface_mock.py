@@ -170,3 +170,33 @@ def test_subscribing_without_a_constructor_callback_works(monkeypatch, stub_pack
 
     assert len(seen) == 1
     assert seen[0].direction is PacketDirection.SENT
+
+
+def test_packet_comments_can_be_turned_off(monkeypatch, tmp_path, stub_packet) -> None:
+    monkeypatch.setattr("src.packet_engine.interface.sendp", lambda pkt, iface, verbose: None)
+
+    class _FakeWriter:
+        def __init__(self, path):
+            pass
+
+        def write(self, packet):
+            pass
+
+        def flush(self):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr("src.packet_engine.pcap.PcapNgWriter", _FakeWriter)
+
+    iface = NetworkInterface(
+        "dummy0",
+        capture_path=tmp_path / "capture.pcap",
+        backend=_StubBackend(),
+        packet_comments=False,
+    )
+    iface.send(stub_packet, test_nodeid="tests/x.py::test_one")
+
+    assert not stub_packet.comments
+    iface.close()

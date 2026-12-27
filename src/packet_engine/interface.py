@@ -44,6 +44,7 @@ class NetworkInterface:
         on_packet: PacketCallback | None = None,
         backend: SocketBackend | None = None,
         debug_logger: "DebugLogger | None" = None,
+        packet_comments: bool = True,
     ) -> None:
         self.iface = iface
         self._backend = backend or get_backend()
@@ -61,6 +62,10 @@ class NetworkInterface:
         # a second in-process consumer had nowhere to attach.
         self._sinks: list[PacketCallback] = [on_packet] if on_packet is not None else []
         self._debug_logger = debug_logger
+        # Tag each captured frame with its owning test (a pcapng comment).
+        # Optional: an untagged capture is smaller and has no per-packet
+        # option block for tools that choke on one.
+        self._packet_comments = packet_comments
         self._lock = threading.Lock()
 
     def subscribe(self, sink: PacketCallback) -> None:
@@ -120,7 +125,9 @@ class NetworkInterface:
                 # apart per test (Wireshark: Statistics > Comments, or
                 # filter on pkt_comment) without cross-referencing the
                 # debug log's {test=...} markers.
-                packet.comments = [test_nodeid.encode("utf-8")] if test_nodeid else None
+                packet.comments = (
+                    [test_nodeid.encode("utf-8")] if test_nodeid and self._packet_comments else None
+                )
                 self._pcap_writer.write(packet)
                 self._pcap_writer.flush()
                 self._packet_count += 1

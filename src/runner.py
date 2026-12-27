@@ -102,6 +102,7 @@ class RunRequest:
     payload_size: int = 64
     confirm_vuln_tests: bool = False
     debug: bool = False  # write a tshark-style per-packet debug log for the run
+    packet_comments: bool = True  # tag pcap packets with their owning test
     # Proxy-DUT topology. Setting proxy_mode enables the `proxy`-marked tests
     # (they're skipped otherwise) and requires a backend instance running
     # `netstack-cli proxy-serve` at backend_host:backend_port.
@@ -228,6 +229,8 @@ def build_pytest_args(request: RunRequest, run_dir: Path) -> list[str]:
     # those tests error out with UnauthorizedTargetError despite the operator
     # having authorized the target. conftest's --allowed-targets is append.
     args += [f"--allowed-targets={cidr}" for cidr in request.config.allowed_targets]
+    if not request.packet_comments:
+        args.append("--no-packet-comments")
     if request.debug:
         args.append(f"--debug-log={artifacts.debug_log}")
 

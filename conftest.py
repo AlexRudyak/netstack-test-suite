@@ -103,6 +103,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
     group.addoption("--capture-pcap", default=None, help="Path to write the full run's pcap capture to.")
     group.addoption(
+        "--no-packet-comments",
+        action="store_true",
+        default=False,
+        help="Do not tag captured packets with their owning test (pcapng packet comments).",
+    )
+    group.addoption(
         "--debug-log",
         default=None,
         help="Enable debug mode: write a tshark-style per-packet debug log to this path.",
@@ -296,6 +302,7 @@ def network_interface(pytestconfig: pytest.Config, dut_config: DUTConfig):
         capture_path=Path(capture_path) if capture_path else None,
         on_packet=writer,
         debug_logger=getattr(pytestconfig, "_netstack_debug_logger", None),
+        packet_comments=not pytestconfig.getoption("--no-packet-comments"),
     )
     yield iface
     iface.close()

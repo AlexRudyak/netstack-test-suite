@@ -717,3 +717,18 @@ def test_controller_callbacks_are_safe_before_a_run_starts(qtbot) -> None:
     controller._on_output()  # output with no process
 
     assert controller._report_offset == 0
+
+
+def test_packet_comments_are_optional_end_to_end(qtbot) -> None:
+    from src.gui.main_window import MainWindow
+    from src.runner import RunRequest
+
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window._target_ip.setText("10.0.0.5")
+
+    config = window._current_dut_config()
+    assert window._build_run_request(config).packet_comments is True  # default on
+    window._packet_comments.setChecked(False)
+    assert window._build_run_request(config).packet_comments is False
+    assert isinstance(RunRequest(config=config).packet_comments, bool)

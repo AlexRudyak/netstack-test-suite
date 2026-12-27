@@ -233,6 +233,11 @@ def _emit_results(result, run_dir: Path, *, report: str, debug: bool) -> int:
     default=False,
     help="Write a tshark-style per-packet debug log to reports/<run_id>/debug.log.",
 )
+@click.option(
+    "--packet-comments/--no-packet-comments",
+    default=True,
+    help="Tag each packet in capture.pcap with the test that sent/received it (pcapng comment).",
+)
 @click.option("--report", type=click.Choice(formats.CLI_CHOICES), default="pdf")
 @click.option(
     "--skip-preflight",
@@ -257,6 +262,7 @@ def run(
     allowed_targets: tuple[str, ...],
     confirm_vuln_tests: bool,
     debug: bool,
+    packet_comments: bool,
     proxy_mode: str | None,
     proxy_leg: str | None,
     proxy_host: str | None,
@@ -315,6 +321,7 @@ def run(
         payload_size=payload_size,
         confirm_vuln_tests=confirm_vuln_tests,
         debug=debug,
+        packet_comments=packet_comments,
         # role/proxy_leg are read off `config` (which _resolve_topology
         # already settled) — RunRequest deliberately has no copies.
         proxy_mode=proxy_mode,

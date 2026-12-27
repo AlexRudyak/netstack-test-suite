@@ -192,6 +192,8 @@ class MainWindow(QMainWindow):
         self._allowed_targets.setPlaceholderText("e.g. 10.0.0.0/24, 192.168.1.5/32")
         self._confirm_vuln = QCheckBox("I authorize vuln-marked tests against this target")
         self._debug = QCheckBox("Debug mode (write tshark-style per-packet debug.log)")
+        self._packet_comments = QCheckBox("Tag pcap packets with their test (packet comments)")
+        self._packet_comments.setChecked(True)
 
         left = form_layout()
         left.addRow("Interface", self._iface_combo)
@@ -215,6 +217,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(columns)
         layout.addWidget(divider())
         layout.addWidget(self._debug)
+        layout.addWidget(self._packet_comments)
         layout.addWidget(self._confirm_vuln)
         return box
 
@@ -492,6 +495,7 @@ class MainWindow(QMainWindow):
             targets=tuple(self._tree.checked_targets()),
             confirm_vuln_tests=self._confirm_vuln.isChecked(),
             debug=self._debug.isChecked(),
+            packet_comments=self._packet_comments.isChecked(),
             # role/proxy_leg come from `config` (resolved in
             # _current_dut_config) — RunRequest deliberately has no copies.
             proxy_mode=self._proxy_mode.currentData(),
